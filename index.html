@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVFlash — Crie seu Currículo em PDF</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #090d16; color: #f8fafc; }
+    .glass-panel { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .input-dark { background: #1e293b; border: 1px solid #334155; color: #f8fafc; transition: all 0.2s; }
+    .input-dark:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+
+    #cv-paper {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #1e293b;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      transform-origin: top center;
+    }
+
+    .watermark-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 40;
+      overflow: hidden;
+    }
+    .watermark-text {
+      transform: rotate(-32deg);
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: rgba(15, 23, 42, 0.09);
+      letter-spacing: 0.15em;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    @media (max-width: 1024px) {
+      #cv-paper-wrapper { overflow-x: auto; padding-bottom: 1rem; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="border-b border-slate-800/80 bg-slate-950/90 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-400 to-amber-300 flex items-center justify-center font-extrabold text-slate-950 text-base shadow-lg shadow-emerald-500/20">
+          CV
+        </div>
+        <div>
+          <span class="text-xl font-extrabold tracking-tight text-white">CV<span class="text-emerald-400">Flash</span></span>
+          <p class="text-[11px] text-slate-400 leading-none">Gerador de Currículos em PDF</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="openPaymentModal()" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-500/25 transition flex items-center gap-2 text-sm cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Baixar PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1">
+
+    <!-- COLUNA ESQUERDA: Formulário -->
+    <div class="lg:col-span-5 space-y-6">
+
+      <!-- 1. Escolha do Modelo -->
+      <div class="glass-panel p-5 rounded-2xl">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400 mb-3">1. Escolha o Estilo do Currículo</h2>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="setTemplate('moderno')" id="btn-tpl-moderno" class="tpl-btn p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition cursor-pointer">
+            <div class="text-xs font-bold text-white">Executivo</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Barra lateral escura</div>
+          </button>
+          <button type="button" onclick="setTemplate('criativo')" id="btn-tpl-criativo" class="tpl-btn p-3 rounded-xl border border-slate-700 bg-slate-800/50 text-left hover:border-slate-500 transition cursor-pointer">
+            <div class="text-xs font-bold text-white">Impacto</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Topo verde vibrante</div>
+          </button>
+          <button type="button" onclick="setTemplate('classico')" id="btn-tpl-classico" class="tpl-btn p-3 rounded-xl border border-slate-700 bg-slate-800/50 text-left hover:border-slate-500 transition cursor-pointer">
+            <div class="text-xs font-bold text-white">Clássico</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Limpo e tradicional</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Foto e Dados Pessoais -->
+      <div class="glass-panel p-5 rounded-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">2. Dados Pessoais & Foto</h2>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="showPhoto" checked onchange="renderCV()" class="accent-emerald-500 w-4 h-4 rounded">
+            Mostrar foto
+          </label>
+        </div>
+
+        <div class="flex items-center gap-4 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+          <img id="thumb-preview" src="https://ui-avatars.com/api/?name=Sua+Foto&background=10b981&color=0f172a&size=128" class="w-16 h-16 rounded-full object-cover border-2 border-emerald-500" alt="Foto">
+          <div class="flex-1">
+            <label class="inline-block bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg cursor-pointer border border-slate-600 transition">
+              Carregar Foto de Perfil
+              <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+            </label>
+            <p class="text-[11px] text-slate-400 mt-1">JPG ou PNG. Use uma foto nítida e bem iluminada.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nome Completo</label>
+            <input type="text" id="fullName" placeholder="Ex: Carlos Alberto Mondlane" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cargo / Área Pretendida</label>
+            <input type="text" id="jobTitle" placeholder="Ex: Gestor Comercial / Contabilista" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Telefone / WhatsApp</label>
+            <input type="text" id="phone" placeholder="Ex: +258 84 000 0000" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-mail</label>
+            <input type="email" id="email" placeholder="Ex: carlos@email.com" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Cidade / Endereço</label>
+            <input type="text" id="location" placeholder="Ex: Matola, Moçambique" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Resumo Profissional (Objetivo)</label>
+            <textarea id="summary" rows="3" placeholder="Breve descrição sobre a sua experiência, pontos fortes e objetivos..." oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Experiência Profissional -->
+      <div class="glass-panel p-5 rounded-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">3. Experiência Profissional</h2>
+          <button type="button" onclick="addExperience()" class="text-xs bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">+ Adicionar</button>
+        </div>
+        <div id="experience-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 4. Formação Académica -->
+      <div class="glass-panel p-5 rounded-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">4. Formação Académica</h2>
+          <button type="button" onclick="addEducation()" class="text-xs bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">+ Adicionar</button>
+        </div>
+        <div id="education-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 5. Habilidades e Idiomas -->
+      <div class="glass-panel p-5 rounded-2xl space-y-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">5. Habilidades & Idiomas</h2>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Habilidades (separe por vírgula)</label>
+          <input type="text" id="skills" placeholder="Ex: Excel Avançado, Atendimento ao Cliente, Vendas, Liderança" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Idiomas</label>
+          <input type="text" id="languages" placeholder="Ex: Português (Nativo), Inglês (Intermédio)" oninput="renderCV()" class="input-dark w-full px-3 py-2 rounded-lg text-sm">
+        </div>
+      </div>
+
+    </div>
+
+    <!-- COLUNA DIREITA: Pré-visualização em Tempo Real -->
+    <div class="lg:col-span-7 flex flex-col items-center">
+      <div class="w-full flex items-center justify-between mb-3 px-1">
+        <span class="text-xs font-semibold text-slate-400 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Pré-visualização em tempo real
+        </span>
+        <span id="status-badge" class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-medium">
+          Modo Prévia
+        </span>
+      </div>
+
+      <div id="cv-paper-wrapper" class="w-full flex justify-center">
+        <div id="cv-paper">
+          <div id="watermark" class="watermark-overlay">
+            <div class="watermark-text">PRÉ-VISUALIZAÇÃO • CVFLASH</div>
+            <div class="watermark-text">DESBLOQUEIE PARA BAIXAR</div>
+            <div class="watermark-text">PRÉ-VISUALIZAÇÃO • CVFLASH</div>
+          </div>
+          <div id="cv-content" class="h-full"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL DE PAGAMENTO (Integração será feita na próxima etapa) -->
+  <div id="payment-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-5 relative">
+      <button type="button" onclick="closePaymentModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl cursor-pointer">&times;</button>
+
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto font-extrabold text-sm">
+          CV
+        </div>
+        <h3 class="text-xl font-extrabold text-white">Baixar Currículo em PDF</h3>
+        <p class="text-sm text-slate-400">O método de pagamento será integrado na próxima etapa. Por enquanto, o checkout está em modo de preparação.</p>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-slate-400">Documento selecionado</div>
+          <div class="text-sm font-bold text-white">CVFlash • Currículo Profissional (PDF)</div>
+        </div>
+        <div class="text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
+          Em breve
+        </div>
+      </div>
+
+      <p id="payment-status-msg" class="text-xs text-center text-slate-400">
+        Pronto para publicar no GitHub e Vercel. Assim que publicar, integramos o pagamento.
+      </p>
+
+      <button type="button" onclick="closePaymentModal()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-600 transition cursor-pointer">
+        Fechar Janela
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentTemplate = 'moderno';
+    let photoDataUrl = 'https://ui-avatars.com/api/?name=Seu+Nome&background=10b981&color=0f172a&size=256';
+    let isPaid = false;
+
+    let experiences = [
+      { role: 'Assistente Administrativo', company: 'Empresa Exemplo Lda', period: '2023 - Atual', desc: 'Atendimento ao cliente, organização de documentos, emissão de faturas e apoio à gestão.' }
+    ];
+
+    let educations = [
+      { degree: 'Licenciatura em Gestão de Empresas', school: 'Universidade Eduardo Mondlane', year: '2019 - 2022' }
+    ];
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        photoDataUrl = e.target.result;
+        document.getElementById('thumb-preview').src = photoDataUrl;
+        renderCV();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setTemplate(tpl) {
+      currentTemplate = tpl;
+      document.querySelectorAll('.tpl-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-emerald-500', 'bg-emerald-500/10');
+        btn.classList.add('border', 'border-slate-700', 'bg-slate-800/50');
+      });
+      const activeBtn = document.getElementById('btn-tpl-' + tpl);
+      activeBtn.classList.remove('border', 'border-slate-700', 'bg-slate-800/50');
+      activeBtn.classList.add('border-2', 'border-emerald-500', 'bg-emerald-500/10');
+      renderCV();
+    }
+
+    function renderFormLists() {
+      const expContainer = document.getElementById('experience-list');
+      expContainer.innerHTML = experiences.map((exp, i) => `
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-bold text-slate-400">Experiência #${i + 1}</span>
+            ${experiences.length > 1 ? `<button type="button" onclick="removeExperience(${i})" class="text-xs text-rose-400 hover:underline cursor-pointer">Remover</button>` : ''}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" value="${exp.role}" placeholder="Cargo" oninput="experiences[${i}].role=this.value; renderCV()" class="input-dark px-2.5 py-1.5 rounded text-xs">
+            <input type="text" value="${exp.company}" placeholder="Empresa" oninput="experiences[${i}].company=this.value; renderCV()" class="input-dark px-2.5 py-1.5 rounded text-xs">
+          </div>
+          <input type="text" value="${exp.period}" placeholder="Período (Ex: 2022 - 2025)" oninput="experiences[${i}].period=this.value; renderCV()" class="input-dark w-full px-2.5 py-1.5 rounded text-xs">
+          <textarea rows="2" placeholder="Principais atividades..." oninput="experiences[${i}].desc=this.value; renderCV()" class="input-dark w-full px-2.5 py-1.5 rounded text-xs">${exp.desc}</textarea>
+        </div>
+      `).join('');
+
+      const eduContainer = document.getElementById('education-list');
+      eduContainer.innerHTML = educations.map((edu, i) => `
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-bold text-slate-400">Formação #${i + 1}</span>
+            ${educations.length > 1 ? `<button type="button" onclick="removeEducation(${i})" class="text-xs text-rose-400 hover:underline cursor-pointer">Remover</button>` : ''}
+          </div>
+          <input type="text" value="${edu.degree}" placeholder="Curso / Grau" oninput="educations[${i}].degree=this.value; renderCV()" class="input-dark w-full px-2.5 py-1.5 rounded text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" value="${edu.school}" placeholder="Instituição" oninput="educations[${i}].school=this.value; renderCV()" class="input-dark px-2.5 py-1.5 rounded text-xs">
+            <input type="text" value="${edu.year}" placeholder="Ano" oninput="educations[${i}].year=this.value; renderCV()" class="input-dark px-2.5 py-1.5 rounded text-xs">
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addExperience() {
+      experiences.push({ role: '', company: '', period: '', desc: '' });
+      renderFormLists();
+      renderCV();
+    }
+    function removeExperience(i) {
+      experiences.splice(i, 1);
+      renderFormLists();
+      renderCV();
+    }
+    function addEducation() {
+      educations.push({ degree: '', school: '', year: '' });
+      renderFormLists();
+      renderCV();
+    }
+    function removeEducation(i) {
+      educations.splice(i, 1);
+      renderFormLists();
+      renderCV();
+    }
+
+    function renderCV() {
+      const name = document.getElementById('fullName').value || 'Carlos Alberto Mondlane';
+      const title = document.getElementById('jobTitle').value || 'Gestor Comercial & Administrativo';
+      const phone = document.getElementById('phone').value || '+258 84 123 4567';
+      const email = document.getElementById('email').value || 'carlos.mondlane@email.com';
+      const location = document.getElementById('location').value || 'Matola, Moçambique';
+      const summary = document.getElementById('summary').value || 'Profissional dedicado com sólida experiência em atendimento ao cliente, gestão operacional e foco em resultados. Facilidade de aprendizagem e trabalho em equipa.';
+      const skillsRaw = document.getElementById('skills').value || 'Comunicação, Excel Avançado, Vendas, Organização, Atendimento ao Público';
+      const languages = document.getElementById('languages').value || 'Português (Fluente), Inglês (Básico)';
+      const showPhoto = document.getElementById('showPhoto').checked;
+
+      const skillsList = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      const expHtml = experiences.map(e => `
+        <div class="mb-3.5">
+          <div class="flex justify-between items-baseline">
+            <h4 class="font-bold text-slate-900 text-sm">${e.role || 'Cargo'}</h4>
+            <span class="text-xs font-semibold text-emerald-700">${e.period}</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-600 mb-1">${e.company}</div>
+          <p class="text-xs text-slate-700 leading-relaxed">${e.desc}</p>
+        </div>
+      `).join('');
+
+      const eduHtml = educations.map(ed => `
+        <div class="mb-2.5">
+          <div class="flex justify-between items-baseline">
+            <h4 class="font-bold text-slate-900 text-xs">${ed.degree || 'Curso'}</h4>
+            <span class="text-xs text-slate-500">${ed.year}</span>
+          </div>
+          <div class="text-xs text-slate-600">${ed.school}</div>
+        </div>
+      `).join('');
+
+      let html = '';
+
+      if (currentTemplate === 'moderno') {
+        html = `
+          <div class="grid grid-cols-12 min-h-[297mm]">
+            <div class="col-span-4 bg-slate-900 text-white p-7 flex flex-col justify-between">
+              <div>
+                ${showPhoto ? `<img src="${photoDataUrl}" class="w-32 h-32 rounded-full object-cover mx-auto mb-5 border-4 border-emerald-400 shadow-md">` : ''}
+                <div class="mb-6">
+                  <h3 class="text-xs font-bold uppercase tracking-widest text-emerald-400 border-b border-slate-700 pb-1.5 mb-3">Contacto</h3>
+                  <ul class="space-y-2 text-xs text-slate-300">
+                    <li>📞 ${phone}</li>
+                    <li>✉️ ${email}</li>
+                    <li>📍 ${location}</li>
+                  </ul>
+                </div>
+
+                <div class="mb-6">
+                  <h3 class="text-xs font-bold uppercase tracking-widest text-emerald-400 border-b border-slate-700 pb-1.5 mb-3">Habilidades</h3>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${skillsList.map(s => `<span class="bg-slate-800 text-emerald-300 text-[11px] px-2.5 py-1 rounded">${s}</span>`).join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-widest text-emerald-400 border-b border-slate-700 pb-1.5 mb-3">Idiomas</h3>
+                  <p class="text-xs text-slate-300 leading-relaxed">${languages}</p>
+                </div>
+              </div>
+              <div class="text-[10px] text-slate-500 pt-6">Gerado via CVFlash</div>
+            </div>
+
+            <div class="col-span-8 p-8 bg-white">
+              <div class="border-b-2 border-emerald-500 pb-4 mb-6">
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">${name}</h1>
+                <p class="text-base font-semibold text-emerald-600 mt-1">${title}</p>
+              </div>
+
+              <div class="mb-6">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Perfil Profissional</h3>
+                <p class="text-xs text-slate-700 leading-relaxed">${summary}</p>
+              </div>
+
+              <div class="mb-6">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Experiência Profissional</h3>
+                ${expHtml}
+              </div>
+
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Formação Académica</h3>
+                ${eduHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentTemplate === 'criativo') {
+        html = `
+          <div class="min-h-[297mm] bg-white">
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white p-8 flex items-center gap-6">
+              ${showPhoto ? `<img src="${photoDataUrl}" class="w-28 h-28 rounded-2xl object-cover border-2 border-emerald-400 shrink-0">` : ''}
+              <div>
+                <h1 class="text-3xl font-extrabold tracking-tight">${name}</h1>
+                <p class="text-emerald-400 font-semibold text-base mt-0.5">${title}</p>
+                <div class="flex flex-wrap gap-4 text-xs text-slate-300 mt-3">
+                  <span>📞 ${phone}</span>
+                  <span>✉️ ${email}</span>
+                  <span>📍 ${location}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-8 space-y-6">
+              <div class="bg-slate-50 p-4 rounded-xl border-l-4 border-emerald-500">
+                <h3 class="text-xs font-bold uppercase text-slate-500 mb-1">Resumo Profissional</h3>
+                <p class="text-xs text-slate-700 leading-relaxed">${summary}</p>
+              </div>
+
+              <div>
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1.5 mb-3">Experiência</h3>
+                ${expHtml}
+              </div>
+
+              <div class="grid grid-cols-2 gap-6">
+                <div>
+                  <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1.5 mb-3">Formação</h3>
+                  ${eduHtml}
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1.5 mb-3">Competências & Idiomas</h3>
+                  <div class="flex flex-wrap gap-1.5 mb-3">
+                    ${skillsList.map(s => `<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">${s}</span>`).join('')}
+                  </div>
+                  <p class="text-xs text-slate-700"><strong>Idiomas:</strong> ${languages}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        html = `
+          <div class="p-10 min-h-[297mm] bg-white">
+            <div class="flex items-center justify-between border-b-2 border-slate-800 pb-5 mb-6">
+              <div>
+                <h1 class="text-3xl font-bold text-slate-900 uppercase tracking-wide">${name}</h1>
+                <p class="text-sm font-semibold text-slate-600 mt-1">${title}</p>
+                <p class="text-xs text-slate-500 mt-2">${location} • ${phone} • ${email}</p>
+              </div>
+              ${showPhoto ? `<img src="${photoDataUrl}" class="w-24 h-24 rounded-lg object-cover border border-slate-300">` : ''}
+            </div>
+
+            <div class="mb-6">
+              <h3 class="text-xs font-bold uppercase tracking-widest text-slate-800 border-b border-slate-300 pb-1 mb-2">Objetivo / Resumo</h3>
+              <p class="text-xs text-slate-700 leading-relaxed">${summary}</p>
+            </div>
+
+            <div class="mb-6">
+              <h3 class="text-xs font-bold uppercase tracking-widest text-slate-800 border-b border-slate-300 pb-1 mb-3">Experiência Profissional</h3>
+              ${expHtml}
+            </div>
+
+            <div class="mb-6">
+              <h3 class="text-xs font-bold uppercase tracking-widest text-slate-800 border-b border-slate-300 pb-1 mb-3">Formação Académica</h3>
+              ${eduHtml}
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-widest text-slate-800 border-b border-slate-300 pb-1 mb-2">Habilidades</h3>
+                <p class="text-xs text-slate-700">${skillsList.join(' • ')}</p>
+              </div>
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-widest text-slate-800 border-b border-slate-300 pb-1 mb-2">Idiomas</h3>
+                <p class="text-xs text-slate-700">${languages}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('cv-content').innerHTML = html;
+    }
+
+    function openPaymentModal() {
+      if (isPaid === true) {
+        downloadPDF();
+        return;
+      }
+      const modal = document.getElementById('payment-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePaymentModal() {
+      const modal = document.getElementById('payment-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadPDF() {
+      if (isPaid !== true) return;
+      const element = document.getElementById('cv-paper');
+      const name = (document.getElementById('fullName').value || 'Curriculo').replace(/\s+/g, '_');
+      const opt = {
+        margin: 0,
+        filename: `${name}_CVFlash.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    renderFormLists();
+    renderCV();
+  </script>
+</body>
+</html>
