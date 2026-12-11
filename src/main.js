@@ -469,7 +469,7 @@ function getPreviewData() {
 
   const expHtml = cvState.experiences.length
     ? cvState.experiences.map(e => `
-        <div class="mb-2.5">
+        <div class="mb-3.5">
           <div class="flex justify-between items-baseline gap-2">
             <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(e.role || "Cargo")}</h4>
             <span class="text-xs font-semibold text-emerald-700 shrink-0">${escapeHtml(e.period)}</span>
@@ -503,12 +503,12 @@ function renderCV() {
 
   if (currentTemplate === "moderno") {
     html = `
-      <div class="grid grid-cols-12 h-[295mm] max-h-[295mm] overflow-hidden">
-        <div class="col-span-4 bg-emerald-950 text-white p-5 flex flex-col justify-between">
+      <div class="grid grid-cols-12 min-h-[297mm]">
+        <div class="col-span-4 bg-emerald-950 text-white p-7 flex flex-col justify-between">
           <div>
-            ${showPhoto ? `<img src="${photoDataUrl}" class="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-4 border-emerald-400">` : ""}
+            ${showPhoto ? `<img src="${photoDataUrl}" class="w-32 h-32 rounded-full object-cover mx-auto mb-5 border-4 border-emerald-400">` : ""}
             ${contacts.length ? `
-              <div class="mb-2.5">
+              <div class="mb-6">
                 <h3 class="text-xs font-bold uppercase tracking-widest text-emerald-300 border-b border-emerald-800 pb-1.5 mb-3">Contacto</h3>
                 <ul class="space-y-2 text-xs text-emerald-50/90">
                   ${contacts.map(c => `<li>${escapeHtml(c)}</li>`).join("")}
@@ -517,7 +517,7 @@ function renderCV() {
             ` : ""}
 
             ${skillsList.length ? `
-              <div class="mb-2.5">
+              <div class="mb-6">
                 <h3 class="text-xs font-bold uppercase tracking-widest text-emerald-300 border-b border-emerald-800 pb-1.5 mb-3">Competências</h3>
                 <div class="flex flex-wrap gap-1.5">
                   ${skillsList.map(s => `<span class="bg-emerald-900/90 text-emerald-200 border border-emerald-700/60 text-[11px] px-2.5 py-1 rounded">${escapeHtml(s)}</span>`).join("")}
@@ -535,20 +535,20 @@ function renderCV() {
           <div class="text-[10px] text-emerald-300/50 pt-6">CVFlash</div>
         </div>
 
-        <div class="col-span-8 p-6 bg-white flex flex-col justify-between">
-          <div class="border-b-2 border-emerald-600 pb-3 mb-4">
-            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(name)}</h1>
+        <div class="col-span-8 p-8 bg-white">
+          <div class="border-b-2 border-emerald-600 pb-4 mb-6">
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(name)}</h1>
             ${title ? `<p class="text-base font-semibold text-emerald-700 mt-1">${escapeHtml(title)}</p>` : ""}
           </div>
 
           ${summary ? `
-            <div class="mb-2.5">
+            <div class="mb-6">
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Resumo</h3>
               <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(summary)}</p>
             </div>
           ` : ""}
 
-          <div class="mb-2.5">
+          <div class="mb-6">
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Experiência Profissional</h3>
             ${expHtml}
           </div>
@@ -562,9 +562,9 @@ function renderCV() {
     `;
   } else if (currentTemplate === "criativo") {
     html = `
-      <div class="h-[295mm] max-h-[295mm] overflow-hidden bg-white">
-        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-800 text-white p-6 flex items-center gap-5">
-          ${showPhoto ? `<img src="${photoDataUrl}" class="w-24 h-24 rounded-xl object-cover border-2 border-blue-300 shrink-0">` : ""}
+      <div class="min-h-[297mm] bg-white">
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-800 text-white p-8 flex items-center gap-6">
+          ${showPhoto ? `<img src="${photoDataUrl}" class="w-28 h-28 rounded-xl object-cover border-2 border-blue-300 shrink-0">` : ""}
           <div>
             <h1 class="text-3xl font-extrabold tracking-tight">${escapeHtml(name)}</h1>
             ${title ? `<p class="text-blue-200 font-semibold text-base mt-0.5">${escapeHtml(title)}</p>` : ""}
@@ -576,7 +576,7 @@ function renderCV() {
           </div>
         </div>
 
-        <div class="p-6 space-y-4">
+        <div class="p-8 space-y-6">
           ${summary ? `
             <div class="bg-blue-50/60 p-4 rounded-lg border-l-4 border-blue-600">
               <h3 class="text-xs font-bold uppercase text-blue-900 mb-1">Resumo</h3>
@@ -609,29 +609,29 @@ function renderCV() {
     `;
   } else {
     html = `
-      <div class="p-10 h-[295mm] max-h-[295mm] overflow-hidden bg-white">
-        <div class="flex items-center justify-between border-b-2 border-amber-700 pb-5 mb-2.5">
+      <div class="p-10 min-h-[297mm] bg-white">
+        <div class="flex items-center justify-between border-b-2 border-amber-700 pb-5 mb-6">
           <div>
             <h1 class="text-3xl font-bold text-slate-900 uppercase tracking-wide">${escapeHtml(name)}</h1>
             ${title ? `<p class="text-sm font-semibold text-amber-800 mt-1">${escapeHtml(title)}</p>` : ""}
             ${contacts.length ? `<p class="text-xs text-slate-600 mt-2">${contacts.map(c => escapeHtml(c)).join(" • ")}</p>` : ""}
           </div>
-          ${showPhoto ? `<img src="${photoDataUrl}" class="w-20 h-20 rounded-lg object-cover border border-amber-300">` : ""}
+          ${showPhoto ? `<img src="${photoDataUrl}" class="w-24 h-24 rounded-lg object-cover border border-amber-300">` : ""}
         </div>
 
         ${summary ? `
-          <div class="mb-2.5">
+          <div class="mb-6">
             <h3 class="text-xs font-bold uppercase tracking-widest text-amber-900 border-b border-amber-200 pb-1 mb-2">Resumo</h3>
             <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(summary)}</p>
           </div>
         ` : ""}
 
-        <div class="mb-2.5">
+        <div class="mb-6">
           <h3 class="text-xs font-bold uppercase tracking-widest text-amber-900 border-b border-amber-200 pb-1 mb-3">Experiência Profissional</h3>
           ${expHtml}
         </div>
 
-        <div class="mb-2.5">
+        <div class="mb-6">
           <h3 class="text-xs font-bold uppercase tracking-widest text-amber-900 border-b border-amber-200 pb-1 mb-3">Formação Académica</h3>
           ${eduHtml}
         </div>
@@ -679,7 +679,7 @@ function confirmPaymentAndUnlock() {
   downloadPDF();
 }
 
-async function downloadPDF() {
+function downloadPDF() {
   if (!isPaid || !expiresAtMs || Date.now() >= expiresAtMs) {
     clearStorageData();
     updateLockAndRetentionUI(false);
@@ -687,37 +687,15 @@ async function downloadPDF() {
     return;
   }
   const element = document.getElementById("cv-paper");
-  if (!element) return;
-
-  const prevTransform = element.style.transform;
-  element.style.transform = "none";
-
   const safeName = (cvState.fullName || "Curriculo").replace(/\s+/g, "_");
   const opt = {
     margin: 0,
     filename: `${safeName}_CVFlash.pdf`,
     image: { type: "jpeg", quality: 0.98 },
-    html2canvas: {
-      scale: 2,
-      useCORS: true,
-      scrollY: 0,
-      windowWidth: element.scrollWidth,
-      windowHeight: element.scrollHeight
-    },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-    pagebreak: { mode: ["avoid-all"] }
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
   };
-
-  try {
-    const worker = html2pdf().set(opt).from(element).toPdf();
-    const pdf = await worker.get("pdf");
-    while (pdf.internal.getNumberOfPages() > 1) {
-      pdf.deletePage(pdf.internal.getNumberOfPages());
-    }
-    await worker.save();
-  } finally {
-    element.style.transform = prevTransform;
-  }
+  html2pdf().set(opt).from(element).save();
 }
 
 window.handlePhotoUpload = handlePhotoUpload;
