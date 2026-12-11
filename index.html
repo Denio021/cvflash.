@@ -33,11 +33,9 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
     }
 
-    /* Folha A4 exata (210mm x 296mm para evitar quebra para 2ª página no PDF) */
     #cv-paper {
       width: 210mm;
-      height: 295mm;
-      max-height: 295mm;
+      min-height: 297mm;
       background: #ffffff;
       color: #1e293b;
       position: relative;
@@ -45,7 +43,6 @@
       border: 1px solid #cbd5e1;
       box-shadow: 0 14px 36px rgba(15, 23, 42, 0.11);
       transform-origin: top center;
-      box-sizing: border-box;
     }
 
     .watermark-overlay {
@@ -209,7 +206,7 @@
     <div class="lg:col-span-7 flex flex-col items-center">
       <div class="w-full flex items-center justify-between mb-3 px-0.5">
         <span class="text-xs font-medium text-slate-600">
-          Pré-visualização em tempo real (1 Folha A4)
+          Pré-visualização em tempo real (Formato A4)
         </span>
         <span id="status-badge" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold">
           Prévia protegida
@@ -226,7 +223,7 @@
             <div class="watermark-text">PRÉVIA BLOQUEADA • CVFLASH</div>
             <div class="watermark-text">NÃO USAR SEM PAGAR • CVFLASH</div>
           </div>
-          <div id="cv-content" class="h-full overflow-hidden"></div>
+          <div id="cv-content" class="h-full"></div>
         </div>
       </div>
     </div>
