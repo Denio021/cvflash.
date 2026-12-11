@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVFlash — Criador de Currículo Profissional em PDF</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .field-input {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    /* Folha A4 real em proporção limpa e compacta */
+    #cv-paper {
+      width: 794px;
+      min-width: 794px;
+      max-width: 794px;
+      height: 1122px;
+      min-height: 1122px;
+      max-height: 1122px;
+      background: #ffffff;
+      color: #1e293b;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.11);
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    .watermark-overlay {
+      position: absolute;
+      inset: -15%;
+      width: 130%;
+      height: 130%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      z-index: 40;
+      overflow: hidden;
+      gap: 0.5rem;
+    }
+    .watermark-text {
+      transform: rotate(-30deg);
+      font-size: 3.1rem;
+      line-height: 1.05;
+      font-weight: 900;
+      color: rgba(15, 23, 42, 0.16);
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    #chat-messages::-webkit-scrollbar { width: 5px; }
+    #chat-messages::-webkit-scrollbar-track { background: #f8fafc; }
+    #chat-messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+    #cv-paper-wrapper {
+      overflow-x: auto;
+      padding-bottom: 0.75rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs">
+          CV
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="text-lg font-extrabold tracking-tight text-slate-900">
+            CV<span class="text-emerald-600">Flash</span>
+          </span>
+          <span class="hidden sm:inline-block text-xs text-slate-500 border-l border-slate-200 pl-3">
+            Currículo Profissional A4
+          </span>
+          <span id="retention-header-pill" class="hidden text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full"></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button type="button" onclick="restartChat()" class="hidden sm:inline-flex items-center text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition cursor-pointer">
+          Limpar tudo
+        </button>
+        <button type="button" id="top-action-btn" onclick="openPaymentModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg transition flex items-center gap-2 text-sm cursor-pointer shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Baixar PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="retention-banner" class="hidden bg-emerald-50 border-b border-emerald-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs text-emerald-950">
+      <div class="flex items-center gap-2 font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+        <span id="retention-banner-text">
+          O seu currículo está salvo neste navegador durante 15 dias úteis. Após esse prazo, será eliminado automaticamente.
+        </span>
+      </div>
+      <button type="button" onclick="dismissRetentionBanner()" class="text-emerald-800 hover:text-emerald-950 font-semibold text-xs shrink-0 cursor-pointer">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-7 grid grid-cols-1 lg:grid-cols-12 gap-7 flex-1">
+
+    <div class="lg:col-span-5 space-y-5">
+
+      <div class="app-card p-4 rounded-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Modelo do Documento</h2>
+          <button type="button" onclick="restartChat()" class="sm:hidden text-xs text-emerald-700 font-semibold cursor-pointer">
+            Limpar
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="setTemplate('moderno')" id="btn-tpl-moderno" class="tpl-btn p-2.5 rounded-lg border-2 border-emerald-600 bg-emerald-50/70 text-left transition cursor-pointer">
+            <div class="text-xs font-bold text-slate-900">Executivo</div>
+            <div class="text-[11px] text-slate-500">Coluna lateral</div>
+          </button>
+          <button type="button" onclick="setTemplate('criativo')" id="btn-tpl-criativo" class="tpl-btn p-2.5 rounded-lg border border-slate-200 bg-white text-left hover:border-blue-300 transition cursor-pointer">
+            <div class="text-xs font-bold text-slate-900">Corporativo</div>
+            <div class="text-[11px] text-slate-500">Destaque azul</div>
+          </button>
+          <button type="button" onclick="setTemplate('classico')" id="btn-tpl-classico" class="tpl-btn p-2.5 rounded-lg border border-slate-200 bg-white text-left hover:border-amber-300 transition cursor-pointer">
+            <div class="text-xs font-bold text-slate-900">Clássico</div>
+            <div class="text-[11px] text-slate-500">Linhas tradicionais</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="app-card rounded-xl flex flex-col h-[575px] overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2">
+          <div>
+            <h1 class="text-sm font-bold text-slate-900">Assistente CVFlash</h1>
+            <p id="chat-step-label" class="text-xs text-slate-500">Passo 1 de 8 • Preenchimento rápido sem invenções</p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-slate-800 border border-slate-300 hover:border-emerald-400 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition">
+            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <span>Anexar Foto</span>
+            <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+          </label>
+        </div>
+
+        <div id="chat-messages" class="flex-1 p-4 space-y-3 overflow-y-auto bg-white"></div>
+
+        <div id="chat-quick-actions" class="px-4 py-2.5 flex flex-wrap gap-1.5 bg-slate-50 border-t border-slate-100"></div>
+
+        <form id="chat-form" onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+          <input
+            type="text"
+            id="chat-input"
+            placeholder="Escreva a sua resposta aqui..."
+            autocomplete="off"
+            class="field-input flex-1 px-3.5 py-2.5 rounded-lg text-sm"
+          />
+          <button
+            type="submit"
+            id="chat-send-btn"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm transition cursor-pointer shrink-0"
+          >
+            Enviar
+          </button>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="lg:col-span-7 flex flex-col">
+      <div class="w-full flex items-center justify-between mb-3 px-0.5">
+        <span class="text-xs font-medium text-slate-600">
+          Pré-visualização em tempo real (1 Folha A4)
+        </span>
+        <span id="status-badge" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold">
+          Prévia protegida
+        </span>
+      </div>
+
+      <div id="cv-paper-wrapper" class="w-full flex justify-start">
+        <div id="cv-paper">
+          <div id="watermark" class="watermark-overlay">
+            <div class="watermark-text">PRÉVIA BLOQUEADA • CVFLASH</div>
+            <div class="watermark-text">NÃO USAR SEM PAGAR • CVFLASH</div>
+            <div class="watermark-text">PRÉVIA BLOQUEADA • CVFLASH</div>
+            <div class="watermark-text">NÃO USAR SEM PAGAR • CVFLASH</div>
+            <div class="watermark-text">PRÉVIA BLOQUEADA • CVFLASH</div>
+            <div class="watermark-text">NÃO USAR SEM PAGAR • CVFLASH</div>
+          </div>
+          <div id="cv-content" class="w-full h-full overflow-hidden"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="payment-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 max-w-md w-full rounded-xl p-6 shadow-xl space-y-5 relative">
+      <button type="button" onclick="closePaymentModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
+
+      <div class="space-y-1.5">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-700">Exportação em PDF</span>
+        <h3 class="text-lg font-bold text-slate-900">Desbloquear Currículo sem Marca d'Água</h3>
+        <p class="text-sm text-slate-600">
+          Após o pagamento, o seu currículo fica guardado neste navegador durante <strong>15 dias úteis</strong> e é eliminado automaticamente após esse período.
+        </p>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-slate-500">Documento</div>
+          <div class="text-sm font-semibold text-slate-900">Currículo Profissional A4 (.pdf)</div>
+        </div>
+        <span class="text-xs font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">
+          Validade: 15 dias úteis
+        </span>
+      </div>
+
+      <div class="space-y-2.5">
+        <button type="button" onclick="confirmPaymentAndUnlock()" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition cursor-pointer">
+          Confirmar Pagamento e Baixar PDF
+        </button>
+        <button type="button" onclick="closePaymentModal()" class="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer">
+          Voltar ao Currículo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
